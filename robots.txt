@@ -1,0 +1,6 @@
+# Karuchi Health
+User-agent: *
+Allow: /
+Disallow: /thank-you.html
+
+Sitemap: https://www.karuchihealth.com/sitemap.xml
