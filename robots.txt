@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 Disallow: /thank-you.html
 
-Sitemap: https://www.karuchihealth.com/sitemap.xml
+Sitemap: https://karuchihealth.com/sitemap.xml
