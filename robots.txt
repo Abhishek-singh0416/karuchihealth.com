@@ -2,5 +2,6 @@
 User-agent: *
 Allow: /
 Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
 
 Sitemap: https://karuchihealth.com/sitemap.xml
