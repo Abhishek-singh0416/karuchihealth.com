@@ -7,7 +7,7 @@
   'use strict';
   var me = document.currentScript || document.querySelector('script[data-ga4]');
   var ID = me && me.getAttribute('data-ga4');
-  if (!ID) return;
+  if (!ID || /^inspectiondashboard/.test(document.body.getAttribute('data-page') || '')) return; // team dashboard is not tracked
   var KEY = 'kh-consent', root = (me.getAttribute('src') || '').replace(/assets\/js\/analytics\.js.*$/, '');
   var store = { get: function () { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, set: function (v) { try { localStorage.setItem(KEY, v); } catch (e) {} } };
 
