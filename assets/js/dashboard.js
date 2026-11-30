@@ -22,8 +22,9 @@
   var dayLabel = function (s) { s = String(s).replace(/-/g, ''); return s.slice(6, 8) + '/' + s.slice(4, 6); };
 
   function lineChart(el, labels, series) {
+    if (!labels.length) { el.innerHTML = '<p class="dc-empty">No data yet for this period.</p>'; return; }
     var W = 720, H = 220, P = { l: 44, r: 12, t: 14, b: 26 };
-    var max = Math.max(1, Math.max.apply(null, series.map(function (s) { return Math.max.apply(null, s.data.concat([0])); })));
+    var max = Math.max(4, Math.max.apply(null, series.map(function (s) { return Math.max.apply(null, s.data.concat([0])); })));
     var nice = Math.pow(10, Math.floor(Math.log10(max))); max = Math.ceil(max / nice) * nice;
     var x = function (i) { return P.l + (labels.length < 2 ? 0 : i * (W - P.l - P.r) / (labels.length - 1)); };
     var y = function (v) { return H - P.b - v / max * (H - P.t - P.b); };
