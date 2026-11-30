@@ -1,7 +1,8 @@
 # Karuchi Health - refreshes the website dashboard data from Google every 6 hours.
-# Needs (repo Settings > Secrets and variables > Actions):
-#   secret   GOOGLE_SA_KEY  - Google service-account JSON key (Viewer in GA4, user in Search Console)
-#   variable GA_PROPERTY    - GA4 property number
+# Signs in to Google without any stored key (Workload Identity Federation, GitHub OIDC):
+#   service account karuchi-dashboard@karuchihealth.iam.gserviceaccount.com
+#   (Viewer in Google Analytics, user in Search Console).
+# Needs repo variable GA_PROPERTY - GA4 property number (Settings > Secrets and variables > Actions > Variables).
 name: Dashboard data
 
 on:
@@ -12,6 +13,7 @@ on:
 permissions:
   contents: write
   pages: write
+  id-token: write
 
 concurrency:
   group: dashboard-data
@@ -28,9 +30,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - id: google
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/314188523997/locations/global/workloadIdentityPools/github/providers/karuchi-site
+          service_account: karuchi-dashboard@karuchihealth.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/analytics.readonly, https://www.googleapis.com/auth/webmasters.readonly
+          create_credentials_file: false
       - name: Fetch statistics from Google
         env:
-          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           GA_PROPERTY: ${{ vars.GA_PROPERTY }}
           SC_SITE: sc-domain:karuchihealth.com
           SITE_URL: https://karuchihealth.com

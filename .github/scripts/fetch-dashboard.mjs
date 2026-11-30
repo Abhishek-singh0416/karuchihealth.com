@@ -1,7 +1,8 @@
 // Karuchi Health - fetches website statistics for the public dashboard (/inspectiondashboard).
 // Runs in GitHub Actions every 6 hours. Zero dependencies (Node 20+).
 //
-// Env:  GOOGLE_SA_KEY  service-account JSON key (GitHub secret)
+// Env:  ACCESS_TOKEN   Google access token (keyless, from google-github-actions/auth)
+//       GOOGLE_SA_KEY  optional fallback: service-account JSON key
 //       GA_PROPERTY    GA4 property number, e.g. 412345678
 //       SC_SITE        Search Console property, e.g. sc-domain:karuchihealth.com
 //       SITE_URL       https://karuchihealth.com
@@ -11,7 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const key = JSON.parse(process.env.GOOGLE_SA_KEY || '{}');
 const PROPERTY = process.env.GA_PROPERTY, SC_SITE = process.env.SC_SITE, SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
-if (!key.client_email || !PROPERTY) { console.error('Missing GOOGLE_SA_KEY secret or GA_PROPERTY variable.'); process.exit(1); }
+if ((!process.env.ACCESS_TOKEN && !key.client_email) || !PROPERTY) { console.error('Missing Google sign-in (ACCESS_TOKEN) or GA_PROPERTY variable.'); process.exit(1); }
 
 /* ---- service-account access token (JWT bearer flow) ---- */
 const b64u = s => Buffer.from(s).toString('base64url');
@@ -23,7 +24,7 @@ async function accessToken() {
   const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: head + '.' + claim + '.' + sig }) });
   const j = await r.json(); if (!r.ok) throw new Error('token: ' + JSON.stringify(j)); return j.access_token;
 }
-const token = await accessToken();
+const token = process.env.ACCESS_TOKEN || await accessToken();
 async function api(url, body) {
   const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json(); if (!r.ok) throw new Error(url.split('?')[0] + ': ' + ((j.error && j.error.message) || r.status)); return j;
