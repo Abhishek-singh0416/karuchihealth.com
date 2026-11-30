@@ -1,18 +1,16 @@
-/* Karuchi Health - website dashboard (/inspectiondashboard)
- * Signs in with Google in the browser (no server) and reads:
- *   - Google Analytics 4 Data API  (visits, clicks, locations, age, gender, devices, sources, pages, events, realtime)
- *   - Google Search Console API     (search clicks, impressions, CTR, position, queries, URL inspection)
- * Only Google accounts with access to the GA4 property / Search Console site can see data.
+/* Karuchi Health - website dashboard (/inspectiondashboard). No login.
+ * Reads data/dashboard.json, which a GitHub Actions job refreshes every 6 hours from
+ *   - Google Analytics 4 (visits, clicks, locations, age, gender, devices, sources, pages, events)
+ *   - Google Search Console (search clicks, impressions, CTR, position, queries, URL inspection)
  * ?demo=1 shows the layout with clearly labelled SAMPLE data.
  */
 (function () {
   'use strict';
   var me = document.currentScript;
-  var CLIENT = me.getAttribute('data-client'), PROPERTY = me.getAttribute('data-property'), SITE = me.getAttribute('data-sc');
-  var SCOPES = 'https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly';
+  var DATA_URL = me.getAttribute('data-json');
   var app = document.getElementById('dash-app');
   var DEMO = /[?&]demo=1/.test(location.search);
-  var token = null, days = 28;
+  var days = 28, DATA = null;
 
   /* ---------------- helpers ---------------- */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -61,7 +59,7 @@
     app.innerHTML =
       '<div class="dc-bar">' +
         '<div class="dc-range" role="group" aria-label="Date range">' + [7, 28, 90].map(function (d) { return '<button type="button" data-d="' + d + '"' + (d === days ? ' class="on"' : '') + '>Last ' + d + ' days</button>'; }).join('') + '</div>' +
-        '<div class="dc-actions"><span id="dc-live" class="dc-live"></span><button type="button" class="btn btn--outline" id="dc-refresh">Refresh</button>' + (DEMO ? '' : '<button type="button" class="btn btn--outline" id="dc-out">Sign out</button>') + '</div>' +
+        '<div class="dc-actions"><span id="dc-live" class="dc-live"></span><span class="dc-updated">' + (DEMO ? 'Sample data' : 'Updated ' + new Date(DATA.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</span></div>' +
       '</div>' +
       (DEMO ? '<p class="dc-demo">SAMPLE DATA: this preview shows invented numbers so you can see the dashboard layout. Sign in to see your real data.</p>' : '') +
       '<div id="dc-kpis" class="dc-kpis"></div>' +
@@ -76,40 +74,17 @@
       '</div>' +
       '<p class="dc-foot">Data: Google Analytics 4 and Google Search Console. Visitors who decline cookies are not counted. Age and gender appear only when Google has enough signed-in visitors. Search data is usually 2&ndash;3 days behind.</p>';
     app.querySelectorAll('.dc-range button').forEach(function (b) { b.onclick = function () { days = +b.dataset.d; app.querySelectorAll('.dc-range button').forEach(function (x) { x.classList.toggle('on', x === b); }); load(); }; });
-    $('#dc-refresh').onclick = load;
-    var out = $('#dc-out'); if (out) out.onclick = function () { if (token && window.google) google.accounts.oauth2.revoke(token, function () {}); token = null; signInView(); };
   }
 
   /* ---------------- data ---------------- */
-  function api(url, body) {
-    return fetch(url, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j.error && j.error.message) || r.status); return j; }); });
-  }
-  function ga(reports) {
-    return api('https://analyticsdata.googleapis.com/v1beta/properties/' + PROPERTY + ':batchRunReports', { requests: reports.map(function (r) {
-      return { dateRanges: [{ startDate: days + 'daysAgo', endDate: 'today' }], dimensions: (r.d || []).map(function (n) { return { name: n }; }), metrics: r.m.map(function (n) { return { name: n }; }),
-        orderBys: r.d && r.d[0] === 'date' ? [{ dimension: { dimensionName: 'date' } }] : [{ metric: { metricName: r.m[0] }, desc: true }], limit: r.limit || 10, dimensionFilter: r.filter };
-    }) }).then(function (j) { return j.reports.map(function (rep) { return (rep.rows || []).map(function (row) { return (row.dimensionValues || []).map(function (v) { return v.value; }).concat(row.metricValues.map(function (v) { return +v.value; })); }); }); });
-  }
-  function sc(dimensions, limit) {
-    var end = new Date(), start = new Date(Date.now() - days * 864e5);
-    return api('https://www.googleapis.com/webmasters/v3/sites/' + encodeURIComponent(SITE) + '/searchAnalytics/query', { startDate: ymd(start), endDate: ymd(end), dimensions: dimensions, rowLimit: limit || 10 })
-      .then(function (j) { return j.rows || []; });
-  }
   function fail(ids, e) { ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.innerHTML = '<p class="dc-err">' + esc(e.message || e) + '</p>'; }); }
 
   function load() {
     shell();
-    var D = DEMO ? demo() : null;
-    var gaP = DEMO ? Promise.resolve(D.ga) : ga([
-      { m: ['activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'averageSessionDuration', 'engagementRate'], limit: 1 },
-      { d: ['date'], m: ['activeUsers', 'sessions'], limit: 100 },
-      { d: ['country'], m: ['activeUsers'] }, { d: ['region'], m: ['activeUsers'] }, { d: ['city'], m: ['activeUsers'] },
-    ]).then(function (a) { return ga([
-      { d: ['userAgeBracket'], m: ['activeUsers'] }, { d: ['userGender'], m: ['activeUsers'] }, { d: ['deviceCategory'], m: ['activeUsers'] },
-      { d: ['sessionSourceMedium'], m: ['sessions'] }, { d: ['eventName'], m: ['eventCount'], limit: 20 },
-    ]).then(function (b) { return ga([{ d: ['pagePath'], m: ['screenPageViews'], limit: 12 }]).then(function (c) { return a.concat(b, c); }); }); });
-    var scP = DEMO ? Promise.resolve(D.sc) : Promise.all([sc(['date'], 120), sc(['query'], 15), sc([], 1)]);
+    var D = DEMO ? demo() : null, R = DEMO ? null : (DATA.ranges[days] || {});
+    var none = function (what) { return Promise.reject(new Error(what + ' data is not available yet. It appears after the next automatic update.')); };
+    var gaP = DEMO ? Promise.resolve(D.ga) : (R.ga ? Promise.resolve(R.ga) : none('Google Analytics'));
+    var scP = DEMO ? Promise.resolve(D.sc) : (R.sc ? Promise.resolve(R.sc) : none('Google Search'));
 
     gaP.then(function (r) {
       var t = r[0][0] || [0, 0, 0, 0, 0, 0], ev = {}; r[9].forEach(function (x) { ev[x[0]] = x[1]; });
@@ -132,9 +107,8 @@
     }).catch(function (e) { fail(['dc-search-trend', 'dc-queries'], e); kpis('sc', []); });
 
     inspectView(D);
-    if (!DEMO) api('https://analyticsdata.googleapis.com/v1beta/properties/' + PROPERTY + ':runRealtimeReport', { metrics: [{ name: 'activeUsers' }] })
-      .then(function (j) { var n = j.rows ? +j.rows[0].metricValues[0].value : 0; $('#dc-live').innerHTML = '<i></i>' + n + ' on the site now'; }).catch(function () {});
-    else $('#dc-live').innerHTML = '<i></i>3 on the site now';
+    var live = DEMO ? 3 : DATA.live;
+    if (live != null) $('#dc-live').innerHTML = '<i></i>' + live + ' on the site at last update';
   }
   var K = {};
   function kpis(part, list) {
@@ -143,52 +117,22 @@
     $('#dc-kpis').innerHTML = all.map(function (k) { return '<div class="dc-kpi"><span>' + k[0] + '</span><strong>' + k[1] + '</strong></div>'; }).join('');
   }
 
-  /* URL inspection: one request per page in sitemap.xml, on demand */
+  /* URL inspection results, saved by the automatic update */
   function inspectView(D) {
     var el = $('#dc-inspect');
-    el.innerHTML = '<p class="dc-note">Checks every page in the sitemap with Google\'s URL Inspection tool.</p><button type="button" class="btn btn--copper" id="dc-inspect-run">Inspect all pages</button><div id="dc-inspect-out"></div>';
-    $('#dc-inspect-run').onclick = function () {
-      this.disabled = true; this.textContent = 'Checking...';
-      var out = $('#dc-inspect-out');
-      var urlsP = fetch('../sitemap.xml').then(function (r) { return r.text(); }).then(function (x) { return (x.match(/<loc>[^<]+<\/loc>/g) || []).map(function (l) { return l.slice(5, -6); }); });
-      urlsP.then(function (urls) {
-        var rows = [], i = 0;
-        var next = function () {
-          if (i >= urls.length) return Promise.resolve();
-          var u = urls[i++];
-          var p = DEMO ? Promise.resolve(D.inspect(u)) : api('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', { inspectionUrl: u, siteUrl: SITE }).then(function (j) { return j.inspectionResult.indexStatusResult; });
-          return p.then(function (s) { rows.push([u, s]); }, function (e) { rows.push([u, { verdict: 'ERROR', coverageState: e.message }]); }).then(function () { render(); return next(); });
-        };
-        var render = function () {
-          table(out, ['Page', 'Status', 'Google says', 'Last crawled'], rows.map(function (r) {
-            var s = r[1], ok = s.verdict === 'PASS';
-            return ['<a href="' + esc(r[0]) + '" target="_blank" rel="noopener">' + esc(r[0].replace(/^https?:\/\/[^/]+/, '') || '/') + '</a>', '<span class="dc-pill ' + (ok ? 'ok' : s.verdict === 'NEUTRAL' ? 'mid' : 'bad') + '">' + (ok ? 'On Google' : s.verdict === 'NEUTRAL' ? 'Not yet' : 'Problem') + '</span>', esc(s.coverageState || ''), s.lastCrawlTime ? esc(s.lastCrawlTime.slice(0, 10)) : '&ndash;'];
-          }));
-        };
-        return next().then(function () { $('#dc-inspect-run').textContent = 'Inspect again'; $('#dc-inspect-run').disabled = false; });
-      });
-    };
+    var rows = DEMO ? (function () { var u = ['/', '/treatment-in-india-for-african-patients.html', '/cancer-care.html', '/heart-surgery-india.html', '/kidney-transplant-india.html', '/blog/india-medical-visa-guide.html', '/contact.html']; return u.map(function (x) { return ['https://karuchihealth.com' + x, D.inspect(x)]; }); })() : (DATA.inspect || []);
+    if (!rows.length) { el.innerHTML = '<p class="dc-empty">Inspection results appear after the next automatic update.</p>'; return; }
+    var ok = rows.filter(function (r) { return r[1].verdict === 'PASS'; }).length;
+    el.innerHTML = '<p class="dc-note"><strong>' + ok + ' of ' + rows.length + '</strong> pages are on Google.</p><div id="dc-inspect-out"></div>';
+    table($('#dc-inspect-out'), ['Page', 'Status', 'Google says', 'Last crawled'], rows.map(function (r) {
+      var s = r[1], good = s.verdict === 'PASS';
+      return ['<a href="' + esc(r[0]) + '" target="_blank" rel="noopener">' + esc(r[0].replace(/^https?:\/\/[^/]+/, '') || '/') + '</a>', '<span class="dc-pill ' + (good ? 'ok' : s.verdict === 'NEUTRAL' ? 'mid' : 'bad') + '">' + (good ? 'On Google' : s.verdict === 'NEUTRAL' ? 'Not yet' : 'Problem') + '</span>', esc(s.coverageState || ''), s.lastCrawlTime ? esc(s.lastCrawlTime.slice(0, 10)) : '&ndash;'];
+    }));
   }
 
-  /* ---------------- sign-in ---------------- */
-  function signInView(msg) {
-    app.innerHTML = '<div class="dc-signin"><img src="../assets/logo/karuchi-mark-256.png" alt="" width="72" height="72">' +
-      '<h2>Sign in to view the dashboard</h2><p>Use a Google account that has access to the Karuchi Health Google Analytics property and Search Console. The data stays private: it is loaded directly from Google into your browser.</p>' +
-      (msg ? '<p class="dc-err">' + esc(msg) + '</p>' : '') +
-      '<div class="btn-row" style="justify-content:center"><button type="button" class="btn btn--copper btn--lg" id="dc-signin">Sign in with Google</button><a class="btn btn--outline btn--lg" href="?demo=1">See a sample</a></div></div>';
-    $('#dc-signin').onclick = function () {
-      if (!window.google || !google.accounts) { signInView('Google sign-in could not load. Check your connection or ad blocker.'); return; }
-      var tc = google.accounts.oauth2.initTokenClient({ client_id: CLIENT, scope: SCOPES, callback: function (r) {
-        if (r.error) { signInView('Sign-in failed: ' + r.error); return; }
-        token = r.access_token; load();
-      } });
-      tc.requestAccessToken();
-    };
-  }
-  function setupView() {
-    app.innerHTML = '<div class="dc-signin"><h2>Dashboard almost ready</h2><p>Google Analytics is collecting data. To show it here, the website needs two settings from your Google account:</p>' +
-      '<ol class="dc-steps"><li><strong>GA4 property number</strong> (Google Analytics &rarr; Admin &rarr; Property details) ' + (PROPERTY ? '&#10003;' : '&mdash; missing') + '</li>' +
-      '<li><strong>Google sign-in Client ID</strong> (Google Cloud Console &rarr; APIs &amp; Services &rarr; Credentials) ' + (CLIENT ? '&#10003;' : '&mdash; missing') + '</li></ol>' +
+  function waitingView() {
+    app.innerHTML = '<div class="dc-signin"><img src="../assets/logo/karuchi-mark-256.png" alt="" width="72" height="72"><h2>Your numbers are on their way</h2>' +
+      '<p>Google Analytics is collecting visits and clicks. The dashboard fills in automatically after its first update from Google.</p>' +
       '<div class="btn-row" style="justify-content:center"><a class="btn btn--copper btn--lg" href="?demo=1">See the dashboard with sample data</a></div></div>';
   }
 
@@ -219,7 +163,6 @@
 
   /* ---------------- start ---------------- */
   if (DEMO) { load(); return; }
-  if (!CLIENT || !PROPERTY) { setupView(); return; }
-  var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = function () { signInView(); }; s.onerror = function () { signInView('Google sign-in could not load.'); };
-  document.head.appendChild(s); signInView();
+  fetch(DATA_URL, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .then(function (j) { DATA = j; load(); }, waitingView);
 })();

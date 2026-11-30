@@ -1,0 +1,46 @@
+# Karuchi Health - refreshes the website dashboard data from Google every 6 hours.
+# Needs (repo Settings > Secrets and variables > Actions):
+#   secret   GOOGLE_SA_KEY  - Google service-account JSON key (Viewer in GA4, user in Search Console)
+#   variable GA_PROPERTY    - GA4 property number
+name: Dashboard data
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: dashboard-data
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch statistics from Google
+        env:
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          GA_PROPERTY: ${{ vars.GA_PROPERTY }}
+          SC_SITE: sc-domain:karuchihealth.com
+          SITE_URL: https://karuchihealth.com
+        run: node .github/scripts/fetch-dashboard.mjs
+      - name: Save and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "karuchi-dashboard-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/dashboard.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Update dashboard data"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
