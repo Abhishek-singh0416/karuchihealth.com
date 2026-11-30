@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   refresh:
+    # skipped until the GA_PROPERTY variable is set (Settings > Secrets and variables > Actions > Variables)
+    if: ${{ vars.GA_PROPERTY != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
