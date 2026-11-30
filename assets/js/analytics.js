@@ -19,7 +19,8 @@
   var loaded = false;
   function load() {
     if (loaded) return; loaded = true;
-    gtag('consent', 'update', { analytics_storage: 'granted' });
+    // ad_storage lets Google signals add aggregated age/gender/interest reports; ads personalisation stays off
+    gtag('consent', 'update', { analytics_storage: 'granted', ad_storage: 'granted' });
     gtag('js', new Date());
     gtag('config', ID, { page_type: document.body.getAttribute('data-page') || '' });
     var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ID);
@@ -31,7 +32,7 @@
     if (document.querySelector('.consent')) return;
     var b = document.createElement('div');
     b.className = 'consent'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Cookie consent');
-    b.innerHTML = '<p>We use analytics cookies to understand how visitors use this website and improve it. No advertising cookies. <a href="' + root + 'privacy-policy.html">Privacy policy</a></p>' +
+    b.innerHTML = '<p>We use Google Analytics cookies (including Google signals, for anonymous age-range and interest reports) to understand how visitors use this website and improve it. We do not show or personalise ads. <a href="' + root + 'privacy-policy.html">Privacy policy</a></p>' +
       '<div class="consent-btns"><button type="button" class="btn btn--outline" data-c="no">Decline</button><button type="button" class="btn btn--copper" data-c="yes">Accept</button></div>';
     b.addEventListener('click', function (e) {
       var c = e.target.getAttribute('data-c'); if (!c) return;
