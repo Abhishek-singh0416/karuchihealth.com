@@ -1,5 +1,85 @@
 # Karuchi Health
+# Search engines and AI assistants are welcome to read and cite this site.
+
 User-agent: *
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: Applebot
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: CCBot
+Allow: /
+Disallow: /thank-you.html
+Disallow: /inspectiondashboard/
+Disallow: /data/
+
+User-agent: Meta-ExternalAgent
 Allow: /
 Disallow: /thank-you.html
 Disallow: /inspectiondashboard/
