@@ -211,6 +211,8 @@
     var shareBtn = rf.querySelector('.share-files');
     var bar = rf.querySelector('.upload-progress');
     var waOpen = rf.querySelector('.wa-open');
+    var steps = rf.querySelector('.wa-steps');
+    var patient = '';
     var submitBtn = rf.querySelector('button[type="submit"]');
     var msg = function (k) { return rf.getAttribute('data-msg-' + k) || ''; };
     var say = function (text, ok) { st.textContent = text; st.className = 'form-status is-visible ' + (ok ? 'is-ok' : 'is-error'); };
@@ -236,7 +238,7 @@
     // open (or re-use) the WhatsApp tab; if the browser blocked it, show a button the patient can tap
     var openWa = function (win, text) {
       var url = 'https://wa.me/' + rf.getAttribute('data-whatsapp') + '?text=' + encodeURIComponent(text);
-      if (waOpen) { waOpen.href = url; waOpen.hidden = false; }
+      if (waOpen) waOpen.href = url;
       if (win && !win.closed) { try { win.location.href = url; return; } catch (x) { /* fall through */ } }
       var w = window.open(url, '_blank', 'noopener');
       if (!w && waOpen) waOpen.focus();
@@ -262,12 +264,17 @@
       var plain = function () {
         return head.concat([fl.length ? 'Reports (' + fl.length + '): ' + fl.map(function (f) { return f.name; }).join(', ') + ' - attaching them in this chat.' : 'Reports: I will attach them in this chat.'], tail).join('\n');
       };
+      // step 1: the chat opens with the details; step 2 (shown below the form): the files themselves go
+      // into that chat through the phone's / computer's share menu, or with the 📎 icon where sharing isn't available
       var whatsappOnly = function (win, note) {
         openWa(win, plain());
         var canShare = fl.length && navigator.canShare && (function () { try { return navigator.canShare({ files: fl }); } catch (x) { return false; } })();
         rf.classList.toggle('can-share', !!canShare);
-        say(note || msg(canShare ? 'share-ok' : 'ok'), !note);
+        rf.classList.remove('is-shared');
+        if (steps) { steps.hidden = false; rf.setAttribute('data-step', '2'); }
+        if (note) say(note, false); else st.className = 'form-status';
       };
+      patient = d.name || '';
       if (window.gtag) window.gtag('event', 'generate_lead', { method: uploadUrl && fl.length ? 'reports_upload' : 'whatsapp_reports', files: fl.length });
 
       if (!uploadUrl || !fl.length) { whatsappOnly(null); return; }
@@ -303,6 +310,7 @@
         openWa(win, head.concat(links, tail).join('\n'));
         say(msg('uploaded'), true);
         rf.classList.remove('can-share');
+        if (steps) steps.hidden = true;
         if (window.gtag) window.gtag('event', 'reports_uploaded', { files: fl.length });
       }).catch(function () {
         clearInterval(timer);
@@ -316,7 +324,20 @@
     if (shareBtn) shareBtn.addEventListener('click', function () {
       var fl = files();
       if (!fl.length || !navigator.share) return;
-      navigator.share({ files: fl, title: 'Medical reports', text: 'Medical reports for Karuchi Health' }).catch(function () {});
+      shareBtn.classList.remove('is-attn');
+      navigator.share({ files: fl, title: 'Medical reports', text: 'Medical reports' + (patient ? ' of ' + patient : '') + ' for Karuchi Health' })
+        .then(function () {
+          rf.classList.add('is-shared'); rf.removeAttribute('data-step');
+          say(msg('shared-ok'), true);
+          if (window.gtag) window.gtag('event', 'reports_shared_whatsapp', { files: fl.length });
+        })
+        .catch(function () { /* closed the share menu: the button stays for another try */ });
+    });
+    // coming back from WhatsApp after step 1: point at step 2
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible' || rf.getAttribute('data-step') !== '2' || !steps || steps.hidden) return;
+      var target = rf.classList.contains('can-share') ? shareBtn : steps;
+      if (target) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (target === shareBtn) shareBtn.classList.add('is-attn'); }
     });
   });
 
