@@ -1,7 +1,7 @@
 {
   "name": "Karuchi Health - Care Beyond Borders",
   "short_name": "Karuchi Health",
-  "description": "Treatment in India for patients from Africa, Asia and the Middle East, guided at every step.",
+  "description": "Treatment in India for international patients from 150+ countries, guided at every step.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

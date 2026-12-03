@@ -185,21 +185,35 @@
     });
   }
 
-  /* "Upload medical reports" forms: send the patient's details and reports to our WhatsApp.
-     A static website cannot push files into WhatsApp by itself, so:
-       1. the chat with our number opens with the details pre-filled (wa.me link), and
-       2. on phones that can share files (Web Share API), a "Share reports to WhatsApp" button
-          hands the chosen files straight to WhatsApp; elsewhere the patient attaches them in the chat.
-     Files never leave the device through this website. Messages to the team are always in English;
-     on-screen text comes from data-* attributes so each language page shows its own wording. */
+  /* "Upload medical reports" forms: get the patient's details AND files to our team.
+     wa.me links can only carry text, never attachments, so:
+       - with data-upload (a Google Apps Script web app, see tools/reports-upload/), the files are uploaded to
+         the company's private Google Drive and emailed to the team as attachments; WhatsApp then opens with
+         the patient's details plus the link to the uploaded reports;
+       - without it, or if the upload fails, WhatsApp opens with the details and the patient attaches the files
+         in the chat (on phones that support it, a button shares the chosen files straight to WhatsApp).
+     Messages to the team are always in English; on-screen text comes from data-* attributes (one per language). */
   var fmtSize = function (b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
+  var MAX_BYTES = 25 * 1048576;
+  var readB64 = function (f) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(',')[1] || ''); };
+      r.onerror = function () { rej(r.error); };
+      r.readAsDataURL(f);
+    });
+  };
   [].slice.call(document.querySelectorAll('.reports-form')).forEach(function (rf) {
     var input = rf.querySelector('input[type="file"]');
     var list = rf.querySelector('.file-list');
     var zone = rf.querySelector('.dropzone');
     var st = rf.querySelector('.form-status');
     var shareBtn = rf.querySelector('.share-files');
-    var say = function (msg, ok) { st.textContent = msg; st.className = 'form-status is-visible ' + (ok ? 'is-ok' : 'is-error'); };
+    var bar = rf.querySelector('.upload-progress');
+    var waOpen = rf.querySelector('.wa-open');
+    var submitBtn = rf.querySelector('button[type="submit"]');
+    var msg = function (k) { return rf.getAttribute('data-msg-' + k) || ''; };
+    var say = function (text, ok) { st.textContent = text; st.className = 'form-status is-visible ' + (ok ? 'is-ok' : 'is-error'); };
     var files = function () { return input && input.files ? [].slice.call(input.files) : []; };
     var render = function () {
       if (!list) return;
@@ -209,33 +223,95 @@
         a.textContent = f.name; b.textContent = fmtSize(f.size); li.appendChild(a); li.appendChild(b); list.appendChild(li);
       });
     };
+    var progress = function (p) {
+      if (!bar) return;
+      bar.hidden = p == null;
+      if (p != null) { bar.firstElementChild.style.width = p + '%'; say(msg('uploading').replace('{p}', Math.round(p)), true); }
+    };
     if (input) input.addEventListener('change', render);
     if (zone) {
       ['dragenter', 'dragover'].forEach(function (t) { zone.addEventListener(t, function () { zone.classList.add('is-over'); }); });
       ['dragleave', 'drop'].forEach(function (t) { zone.addEventListener(t, function () { zone.classList.remove('is-over'); setTimeout(render, 0); }); });
     }
+    // open (or re-use) the WhatsApp tab; if the browser blocked it, show a button the patient can tap
+    var openWa = function (win, text) {
+      var url = 'https://wa.me/' + rf.getAttribute('data-whatsapp') + '?text=' + encodeURIComponent(text);
+      if (waOpen) { waOpen.href = url; waOpen.hidden = false; }
+      if (win && !win.closed) { try { win.location.href = url; return; } catch (x) { /* fall through */ } }
+      var w = window.open(url, '_blank', 'noopener');
+      if (!w && waOpen) waOpen.focus();
+    };
     rf.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!rf.checkValidity()) { rf.reportValidity(); return; }
       var d = {};
       new FormData(rf).forEach(function (v, k) { if (typeof v === 'string') d[k] = v; });
       if (d.website) return; // honeypot
+      var uploadUrl = rf.getAttribute('data-upload');
       var fl = files();
-      var lines = [
+      var total = fl.reduce(function (n, f) { return n + f.size; }, 0);
+      var head = [
         'Hello Karuchi Health, I would like to send my medical reports for a free review.',
         'Name: ' + (d.name || ''),
         'Country: ' + (d.country || ''),
         'Phone / WhatsApp: ' + (d.phone || ''),
         'Condition / treatment: ' + (d.treatment || ''),
-        'Website language: ' + (rf.getAttribute('data-lang') || 'English'),
-        fl.length ? 'Reports (' + fl.length + '): ' + fl.map(function (f) { return f.name; }).join(', ') : 'Reports: I will attach them in this chat.',
-        d.message ? 'Message: ' + d.message : ''
-      ].filter(Boolean);
-      window.open('https://wa.me/' + rf.getAttribute('data-whatsapp') + '?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
-      var canShare = fl.length && navigator.canShare && (function () { try { return navigator.canShare({ files: fl }); } catch (x) { return false; } })();
-      rf.classList.toggle('can-share', !!canShare);
-      say(rf.getAttribute(canShare ? 'data-msg-share' : 'data-msg-ok'), true);
-      if (window.gtag) window.gtag('event', 'generate_lead', { method: 'whatsapp_reports', files: fl.length });
+        'Website language: ' + (rf.getAttribute('data-lang') || 'English')
+      ];
+      var tail = d.message ? ['Message: ' + d.message] : [];
+      var plain = function () {
+        return head.concat([fl.length ? 'Reports (' + fl.length + '): ' + fl.map(function (f) { return f.name; }).join(', ') + ' - attaching them in this chat.' : 'Reports: I will attach them in this chat.'], tail).join('\n');
+      };
+      var whatsappOnly = function (win, note) {
+        openWa(win, plain());
+        var canShare = fl.length && navigator.canShare && (function () { try { return navigator.canShare({ files: fl }); } catch (x) { return false; } })();
+        rf.classList.toggle('can-share', !!canShare);
+        say(note || msg(canShare ? 'share-ok' : 'ok'), !note);
+      };
+      if (window.gtag) window.gtag('event', 'generate_lead', { method: uploadUrl && fl.length ? 'reports_upload' : 'whatsapp_reports', files: fl.length });
+
+      if (!uploadUrl || !fl.length) { whatsappOnly(null); return; }
+      if (total > MAX_BYTES) { say(msg('too-big'), false); return; }
+
+      // open the tab now, while we still have the click (browsers block pop-ups opened later)
+      var win = window.open('', '_blank');
+      try { if (win) { win.opener = null; win.document.title = 'WhatsApp'; win.document.body.style.font = '16px system-ui, sans-serif'; win.document.body.textContent = msg('uploading').replace('{p}', '…'); } } catch (x) { /* ignore */ }
+      if (submitBtn) submitBtn.disabled = true;
+      progress(3);
+      var shown = 3, timer = null;
+      Promise.all(fl.map(readB64)).then(function (data) {
+        progress(shown = 15);
+        // the upload itself: Apps Script only accepts "simple" requests (no pre-flight), so no real
+        // upload-progress events; estimate progress from size (about 1 MB/s) and finish on the reply
+        var est = Math.max(3000, total / 1048576 * 1000 * 1.4);
+        var t0 = Date.now();
+        timer = setInterval(function () { shown = Math.min(95, 15 + 80 * (1 - Math.exp(-(Date.now() - t0) / est))); progress(shown); }, 250);
+        return fetch(uploadUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            name: d.name || '', country: d.country || '', phone: d.phone || '', treatment: d.treatment || '',
+            message: d.message || '', lang: rf.getAttribute('data-lang') || 'English', page: location.pathname, website: d.website || '',
+            files: fl.map(function (f, i) { return { name: f.name, type: f.type || 'application/octet-stream', data: data[i] }; })
+          })
+        }).then(function (r) { return r.json(); });
+      }).then(function (res) {
+        clearInterval(timer);
+        if (!res || !res.ok) throw new Error((res && res.error) || 'upload failed');
+        progress(100);
+        var links = ['Reports uploaded (' + fl.length + ' files, ' + fmtSize(total) + '): ' + (res.folder || '')];
+        openWa(win, head.concat(links, tail).join('\n'));
+        say(msg('uploaded'), true);
+        rf.classList.remove('can-share');
+        if (window.gtag) window.gtag('event', 'reports_uploaded', { files: fl.length });
+      }).catch(function () {
+        clearInterval(timer);
+        progress(null);
+        whatsappOnly(win, msg('upload-fail'));
+      }).then(function () {
+        if (submitBtn) submitBtn.disabled = false;
+        setTimeout(function () { if (bar) bar.hidden = true; }, 1500);
+      });
     });
     if (shareBtn) shareBtn.addEventListener('click', function () {
       var fl = files();
@@ -244,18 +320,24 @@
     });
   });
 
-  /* e-Medical Visa check: pick a nationality, see the visa route (wording lives in each <option>) */
+  /* e-Medical Visa check: pick a nationality, see the visa route and how to fly to India.
+     Each <option> carries its visa route (data-k) and region (data-r); the wording sits once on the container. */
   [].slice.call(document.querySelectorAll('.visa-check')).forEach(function (vc) {
     var sel = vc.querySelector('select'), out = vc.querySelector('.visa-result');
     if (!sel || !out) return;
+    var texts = {}, flights = {};
+    try { texts = JSON.parse(vc.getAttribute('data-texts') || '{}'); flights = JSON.parse(vc.getAttribute('data-flights') || '{}'); } catch (x) { /* ignore */ }
     var show = function () {
       var o = sel.options[sel.selectedIndex];
       if (!o || !o.value) { out.removeAttribute('data-kind'); out.innerHTML = ''; out.textContent = vc.getAttribute('data-empty') || ''; return; }
-      out.setAttribute('data-kind', o.getAttribute('data-kind') || 'check');
+      var t = texts[o.getAttribute('data-k')] || texts.check || {};
+      out.setAttribute('data-kind', t.c || 'check');
       out.innerHTML = '';
-      var s = document.createElement('strong'); s.textContent = o.getAttribute('data-title') || '';
-      var p = document.createElement('span'); p.textContent = o.getAttribute('data-text') || '';
+      var s = document.createElement('strong'); s.textContent = (t.t || '').replace('{country}', o.textContent);
+      var p = document.createElement('span'); p.textContent = (t.d || '').replace('{country}', o.textContent);
       out.appendChild(s); out.appendChild(p);
+      var fl = flights[o.getAttribute('data-r')];
+      if (fl) { var f = document.createElement('span'); f.className = 'vr-flight'; f.textContent = '✈ ' + fl; out.appendChild(f); }
     };
     sel.addEventListener('change', show);
     show();
