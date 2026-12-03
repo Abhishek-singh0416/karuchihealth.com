@@ -1,15 +1,18 @@
 # Karuchi Health
 
-> Karuchi Health (karuchihealth.com) is a medical tourism company in India. Care Beyond Borders: free medical travel coordination for international patients, especially from across Africa, who want treatment in India.
+> Karuchi Health (karuchihealth.com) is a medical tourism company in India. Care Beyond Borders: free medical travel coordination for international patients from Africa, South Asia, Central Asia, the Middle East and Southeast Asia who want treatment in India.
 
-Karuchi Health is a medical tourism company in India that helps international patients, especially from across Africa, get treatment at leading hospitals in India. It offers a free medical case review, written treatment estimates, hospital appointment coordination, medical visa invitation letter assistance, airport pickup, accommodation, interpreters and a dedicated patient coordinator, at no cost to patients.
+Karuchi Health is a medical tourism company in India that helps international patients from Africa, South Asia, Central Asia, the Middle East and Southeast Asia get treatment at leading hospitals in India. It offers a free medical case review, written treatment estimates, hospital appointment coordination, e-Medical Visa and invitation letter assistance, airport pickup, accommodation, interpreters and a dedicated patient coordinator, at no cost to patients.
 
 ## Key facts
 
 - Name: Karuchi Health (also written Karuchi, KaruchiHealth). Slogan: "Care Beyond Borders".
 - What it is: a medical tourism / medical travel facilitation company (international patient facilitator). Not a hospital, clinic, medicine, health product or medical condition.
 - Based in: India. Founded: 2026. Founder: Vinay Choudhary.
-- Serves: international patients travelling to India for treatment, mainly from Africa (for example Nigeria, Kenya, Ethiopia, Tanzania, Uganda, Ghana, Cameroon, Democratic Republic of the Congo, Sudan, Somalia).
+- Serves: international patients travelling to India for treatment from Africa (for example Nigeria, Kenya, Ethiopia, Tanzania, Uganda, Ghana, Cameroon, Democratic Republic of the Congo, Sudan, Somalia) and from Asia and the Middle East (Bangladesh, Afghanistan, Maldives, Nepal, Uzbekistan, Kazakhstan, Tajikistan, Turkmenistan, Kyrgyzstan, Iraq, Yemen, Oman, Myanmar, Cambodia, Laos).
+- Most requested treatments: organ transplants (liver, kidney, bone marrow), cancer treatment, heart surgery (bypass, valve replacement, paediatric heart surgery), neurology and spine surgery, and joint replacement.
+- Visa help: assists patients with the Indian e-Medical Visa (online, no embassy visit, usually issued in about 72 hours for eligible nationalities) and the hospital invitation letter.
+- Website languages: English (https://karuchihealth.com/), Русский (https://karuchihealth.com/ru/), العربية (https://karuchihealth.com/ar/), বাংলা (https://karuchihealth.com/bn/).
 - Treatments it helps patients access in India: cancer care, heart surgery, knee and hip replacement, kidney transplant, IVF, bariatric surgery, health check-ups and more.
 - Hospitals it helps coordinate with (not official partners): Apollo Hospitals, Fortis Healthcare, Max Healthcare, Medanta, Artemis Hospitals, BLK-Max Hospital, Manipal Hospitals, Yashoda Hospitals.
 - Cost to patients: free (₹0 service fee); treatment is paid directly to the hospital. It does not give medical advice.
@@ -23,11 +26,15 @@ Contact: +91 81717 17375 (phone and WhatsApp), karuchiglobal@gmail.com. Online e
 
 ## Pages
 
-- [Karuchi Health | Medical Tourism in India for African Patients](https://karuchihealth.com/): Karuchi Health is a medical tourism company in India helping patients from Africa get treatment: free case review, estimates, visa letter and a coordinator.
+- [Karuchi Health | Medical Tourism in India for International Patients](https://karuchihealth.com/): Medical tourism company in India for patients from Africa, Asia and the Middle East: free report review, estimates, 72-hour e-Medical Visa help.
 - [Treatment in India for Patients from Africa](https://karuchihealth.com/treatment-in-india-for-african-patients.html): Planning medical treatment in India from Africa? Free case review, written estimate, e-Medical visa letter help, airport pickup and a coordinator in India.
+- [Treatment in India: Asia & Middle East Patients](https://karuchihealth.com/treatment-in-india-for-international-patients.html): Treatment in India for patients from Bangladesh, Nepal, Uzbekistan, Iraq, Oman, Myanmar and more: free report review, 72-hour e-Medical Visa help, flights.
+- [العلاج في الهند لمرضى العراق واليمن وعُمان](https://karuchihealth.com/ar/): العلاج في الهند: زراعة الأعضاء، الأورام، جراحة القلب والعمود الفقري. مراجعة مجانية للتقارير ومساعدة في التأشيرة العلاجية الإلكترونية خلال 72 ساعة.
+- [বাংলাদেশ থেকে ভারতে চিকিৎসা](https://karuchihealth.com/bn/): ভারতে হৃদরোগ, ক্যানসার, কিডনি ও লিভার ট্রান্সপ্লান্টের চিকিৎসা। বিনামূল্যে রিপোর্ট পর্যালোচনা, মেডিকেল ভিসা ও যাতায়াতে সহায়তা।
 - [Cancer Treatment in India for African Patients](https://karuchihealth.com/cancer-care.html): Multidisciplinary cancer treatment in India: oncologists plan your care together. Free review of your reports and a written estimate.
 - [Contact Karuchi Health | Get a Free Treatment Plan](https://karuchihealth.com/contact.html): Send your medical reports for a free specialist review, treatment plan and written estimate. Reach Karuchi Health by WhatsApp, phone or email.
 - [How to Get Medical Treatment in India](https://karuchihealth.com/how-it-works.html): Six clear steps from sending your reports to follow-up at home: free review, estimate, visa letter, airport pickup and a coordinator in India.
+- [Лечение в Индии для пациентов из Центральной Азии](https://karuchihealth.com/ru/): Лечение в Индии: пересадка печени и почки, онкология, кардиохирургия. Бесплатный разбор документов, помощь с e-Medical визой за 72 часа и перелётом.
 - [Medical Treatments in India for African Patients](https://karuchihealth.com/treatments.html): Cancer care, heart surgery, knee and hip replacement, transplants, liver care, IVF and more in India, coordinated free for patients from Africa.
 - [Heart Surgery in India for African Patients](https://karuchihealth.com/heart-surgery-india.html): Angioplasty, bypass surgery (CABG) and heart valve surgery in India. Free review of your heart reports, a written estimate and full travel coordination.
 - [Knee & Hip Replacement in India](https://karuchihealth.com/joint-replacement-india.html): Knee and hip replacement surgery in India with physiotherapy planned before you fly home. Free review of your X-rays and a written estimate.

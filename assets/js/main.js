@@ -185,6 +185,89 @@
     });
   }
 
+  /* "Upload medical reports" forms: send the patient's details and reports to our WhatsApp.
+     A static website cannot push files into WhatsApp by itself, so:
+       1. the chat with our number opens with the details pre-filled (wa.me link), and
+       2. on phones that can share files (Web Share API), a "Share reports to WhatsApp" button
+          hands the chosen files straight to WhatsApp; elsewhere the patient attaches them in the chat.
+     Files never leave the device through this website. Messages to the team are always in English;
+     on-screen text comes from data-* attributes so each language page shows its own wording. */
+  var fmtSize = function (b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
+  [].slice.call(document.querySelectorAll('.reports-form')).forEach(function (rf) {
+    var input = rf.querySelector('input[type="file"]');
+    var list = rf.querySelector('.file-list');
+    var zone = rf.querySelector('.dropzone');
+    var st = rf.querySelector('.form-status');
+    var shareBtn = rf.querySelector('.share-files');
+    var say = function (msg, ok) { st.textContent = msg; st.className = 'form-status is-visible ' + (ok ? 'is-ok' : 'is-error'); };
+    var files = function () { return input && input.files ? [].slice.call(input.files) : []; };
+    var render = function () {
+      if (!list) return;
+      list.innerHTML = '';
+      files().forEach(function (f) {
+        var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+        a.textContent = f.name; b.textContent = fmtSize(f.size); li.appendChild(a); li.appendChild(b); list.appendChild(li);
+      });
+    };
+    if (input) input.addEventListener('change', render);
+    if (zone) {
+      ['dragenter', 'dragover'].forEach(function (t) { zone.addEventListener(t, function () { zone.classList.add('is-over'); }); });
+      ['dragleave', 'drop'].forEach(function (t) { zone.addEventListener(t, function () { zone.classList.remove('is-over'); setTimeout(render, 0); }); });
+    }
+    rf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!rf.checkValidity()) { rf.reportValidity(); return; }
+      var d = {};
+      new FormData(rf).forEach(function (v, k) { if (typeof v === 'string') d[k] = v; });
+      if (d.website) return; // honeypot
+      var fl = files();
+      var lines = [
+        'Hello Karuchi Health, I would like to send my medical reports for a free review.',
+        'Name: ' + (d.name || ''),
+        'Country: ' + (d.country || ''),
+        'Phone / WhatsApp: ' + (d.phone || ''),
+        'Condition / treatment: ' + (d.treatment || ''),
+        'Website language: ' + (rf.getAttribute('data-lang') || 'English'),
+        fl.length ? 'Reports (' + fl.length + '): ' + fl.map(function (f) { return f.name; }).join(', ') : 'Reports: I will attach them in this chat.',
+        d.message ? 'Message: ' + d.message : ''
+      ].filter(Boolean);
+      window.open('https://wa.me/' + rf.getAttribute('data-whatsapp') + '?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+      var canShare = fl.length && navigator.canShare && (function () { try { return navigator.canShare({ files: fl }); } catch (x) { return false; } })();
+      rf.classList.toggle('can-share', !!canShare);
+      say(rf.getAttribute(canShare ? 'data-msg-share' : 'data-msg-ok'), true);
+      if (window.gtag) window.gtag('event', 'generate_lead', { method: 'whatsapp_reports', files: fl.length });
+    });
+    if (shareBtn) shareBtn.addEventListener('click', function () {
+      var fl = files();
+      if (!fl.length || !navigator.share) return;
+      navigator.share({ files: fl, title: 'Medical reports', text: 'Medical reports for Karuchi Health' }).catch(function () {});
+    });
+  });
+
+  /* e-Medical Visa check: pick a nationality, see the visa route (wording lives in each <option>) */
+  [].slice.call(document.querySelectorAll('.visa-check')).forEach(function (vc) {
+    var sel = vc.querySelector('select'), out = vc.querySelector('.visa-result');
+    if (!sel || !out) return;
+    var show = function () {
+      var o = sel.options[sel.selectedIndex];
+      if (!o || !o.value) { out.removeAttribute('data-kind'); out.innerHTML = ''; out.textContent = vc.getAttribute('data-empty') || ''; return; }
+      out.setAttribute('data-kind', o.getAttribute('data-kind') || 'check');
+      out.innerHTML = '';
+      var s = document.createElement('strong'); s.textContent = o.getAttribute('data-title') || '';
+      var p = document.createElement('span'); p.textContent = o.getAttribute('data-text') || '';
+      out.appendChild(s); out.appendChild(p);
+    };
+    sel.addEventListener('change', show);
+    show();
+  });
+
+  /* language menu: close when clicking elsewhere or pressing Escape */
+  var ls = document.querySelector('.lang-switch');
+  if (ls) {
+    document.addEventListener('click', function (e) { if (ls.open && !ls.contains(e.target)) ls.open = false; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ls.open = false; });
+  }
+
   /* current year */
   document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
